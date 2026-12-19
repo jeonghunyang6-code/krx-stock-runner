@@ -1,0 +1,33 @@
+name: KRX 09-05 Dot check and recovery
+on:
+  schedule:
+    - cron: '5 0 * * 1-5' # 09:05 Asia/Seoul
+permissions: {}
+concurrency:
+  group: krx-dot-watch
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'jeonghunyang6-code/krx-stock-runner' && github.ref == 'refs/heads/main' && github.event_name == 'schedule' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      actions: write
+    steps:
+      - name: Read pinned private monitor
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: jeonghunyang6-code/krx-stock-screener
+          ref: 11ea5c3789876b1c0b681446fe665d326440704b
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: /watch.py
+          sparse-checkout-cone-mode: false
+          path: private-app
+      - name: Verify check-in and report, notify by Actions failure on incidents
+        working-directory: private-app
+        env:
+          DATA_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          RUN_TOKEN: ${{ github.token }}
+        run: python3 -I -B watch.py
