@@ -9,8 +9,6 @@ concurrency:
 jobs:
   check:
     if: github.repository == 'jeonghunyang6-code/krx-stock-runner' && github.ref == 'refs/heads/main' && github.event_name == 'schedule' && github.run_attempt == '1'
-    outputs:
-      dec21_receipt: ${{ steps.verify.outputs.send_dec21_receipt }}
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     permissions:
@@ -34,18 +32,6 @@ jobs:
           DATA_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
           RUN_TOKEN: ${{ github.token }}
         run: python3 -I -B watch.py
-
-  dec21_receipt:
-    name: "12월 21일 09시 05분 점검 정상 · 일회성 메일 알림"
-    needs: check
-    if: needs.check.result == 'success' && needs.check.outputs.dec21_receipt == 'true' && github.run_attempt == '1'
-    permissions: {}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    steps:
-      - name: "점검 정상 · GitHub 실패 알림 메일을 한 번만 사용"
-        shell: bash
-        run: |
-          echo "12월 21일 점검 정상. 리포트와 Dot 점검 기록을 확인했습니다. 이메일 알림을 위해 이 작업만 의도적으로 실패 처리합니다." >> "$GITHUB_STEP_SUMMARY"
-          echo "::error::12월 21일 점검 정상. 이메일 발송용 종료입니다. 재실행할 필요가 없습니다."
-          exit 1
+      - name: KRX verified healthy 2026-12-21
+        if: success() && steps.verify.outputs.send_dec21_receipt == 'true' && github.run_attempt == '1'
+        run: echo "12월 21일 09시 05분 점검 정상" >> "$GITHUB_STEP_SUMMARY"
