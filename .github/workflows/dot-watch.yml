@@ -1,14 +1,13 @@
 name: KRX 09-05 Dot check and recovery
 on:
-  schedule:
-    - cron: '5 0 * * 1-5' # 09:05 Asia/Seoul
+  workflow_dispatch:
 permissions: {}
 concurrency:
   group: krx-dot-watch
   cancel-in-progress: false
 jobs:
   check:
-    if: github.repository == 'jeonghunyang6-code/krx-stock-runner' && github.ref == 'refs/heads/main' && github.event_name == 'schedule' && github.run_attempt == '1'
+    if: github.repository == 'jeonghunyang6-code/krx-stock-runner' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'jeonghunyang6-code' && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     permissions:
@@ -18,7 +17,7 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           repository: jeonghunyang6-code/krx-stock-screener
-          ref: 11d1db6de00c8fe8306755871d3018b88b8c957e
+          ref: c734aef341280a46f04724da55b1d24d3a55d9c3
           token: ${{ secrets.PRIVATE_REPO_TOKEN }}
           persist-credentials: false
           fetch-depth: 1
@@ -32,6 +31,3 @@ jobs:
           DATA_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
           RUN_TOKEN: ${{ github.token }}
         run: python3 -I -B watch.py
-      - name: KRX verified healthy 2026-12-21
-        if: success() && steps.verify.outputs.send_dec21_receipt == 'true' && github.run_attempt == '1'
-        run: echo "12월 21일 09시 05분 점검 정상" >> "$GITHUB_STEP_SUMMARY"
