@@ -1,0 +1,34 @@
+name: KRX 10-00 final check 2026-12-28
+"on":
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: krx-final-20261228
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'jeonghunyang6-code/krx-stock-runner' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.actor == 'jeonghunyang6-code' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      actions: read
+    steps:
+      - name: Load reviewed one-off observer
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: jeonghunyang6-code/krx-stock-screener
+          ref: b7821fb99b72680f2c475e66300cd0285bec8c9a
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /watch.py
+            /final_observer.py
+          sparse-checkout-cone-mode: false
+          path: observer
+      - name: Check completion only, signal unresolved incidents via Actions failure
+        working-directory: observer
+        env:
+          DATA_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          RUN_TOKEN: ${{ github.token }}
+        run: python3 -I -B -c 'import sys; sys.path.insert(0, "."); import final_observer; sys.exit(final_observer.main())'
