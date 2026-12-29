@@ -31,3 +31,73 @@ jobs:
           DATA_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
           RUN_TOKEN: ${{ github.token }}
         run: python3 -I -B watch.py
+  mobile:
+    needs: check
+    if: >-
+      !cancelled() && (needs.check.result == 'success' || needs.check.result == 'failure') &&
+      github.repository == 'jeonghunyang6-code/krx-stock-runner' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.actor == 'jeonghunyang6-code' &&
+      github.run_attempt == '1'
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - name: Load pinned mobile checks
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: jeonghunyang6-code/krx-stock-screener
+          ref: e34172639f3ce07a93ed31484322814d5e868625
+          token: ${{ secrets.PRIVATE_REPO_TOKEN }}
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /watch.py
+            /mobile_watch.py
+            /mobile.cjs
+          sparse-checkout-cone-mode: false
+          path: checks
+      - name: Verify daily owner and immutable inputs
+        id: inputs
+        working-directory: checks
+        env:
+          DATA_TOKEN: ${{ secrets.PRIVATE_REPO_TOKEN }}
+        run: python3 -I -B -c 'import sys; sys.path.insert(0,"."); import mobile_watch; sys.exit(mobile_watch.main("prepare"))'
+      - name: Test mobile interactions offline
+        if: steps.inputs.outputs.result == 'ready'
+        id: browser
+        working-directory: checks
+        run: python3 -I -B -c 'import sys; sys.path.insert(0,"."); import mobile_watch; sys.exit(mobile_watch.main("browser"))'
+      - name: Remove mobile inputs
+        if: always()
+        working-directory: checks
+        run: python3 -I -B -c 'import sys; sys.path.insert(0,"."); import mobile_watch; sys.exit(mobile_watch.main("cleanup"))'
+      - name: Mobile result - closed
+        if: always() && steps.inputs.outputs.result == 'closed'
+        run: echo 'Mobile verification closed'
+      - name: Mobile result - duplicate
+        if: always() && steps.inputs.outputs.result == 'duplicate'
+        run: echo 'Mobile verification duplicate'
+      - name: Mobile result - empty
+        if: always() && steps.inputs.outputs.result == 'empty'
+        run: echo 'Mobile verification empty'
+      - name: Mobile result - missing
+        if: always() && steps.inputs.outputs.result == 'missing'
+        run: echo 'Mobile verification missing'
+      - name: Mobile result - integrity
+        if: always() && steps.inputs.outputs.result == 'integrity'
+        run: echo 'Mobile verification integrity'
+      - name: Mobile result - incomplete
+        if: always() && steps.inputs.outputs.result == 'incomplete'
+        run: echo 'Mobile verification incomplete'
+      - name: Mobile result - environment (inputs)
+        if: always() && steps.inputs.outputs.result == 'environment'
+        run: echo 'Mobile verification environment'
+      - name: Mobile result - environment (browser)
+        if: always() && steps.browser.outputs.result == 'environment'
+        run: echo 'Mobile verification environment'
+      - name: Mobile result - ui
+        if: always() && steps.browser.outputs.result == 'ui'
+        run: echo 'Mobile verification ui'
+      - name: Mobile result - passed
+        if: always() && steps.browser.outputs.result == 'passed'
+        run: echo 'Mobile verification passed'
